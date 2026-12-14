@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Калькулятор</title>
+<style>
+:root{--h:265;--bg:hsl(var(--h) 28% 9%);--key:hsl(var(--h) 26% 19%);--fn:hsl(var(--h) 36% 36%);--op:hsl(var(--h) 80% 76%);--eq:hsl(var(--h) 100% 90%);--ink:hsl(var(--h) 70% 18%);--text:hsl(var(--h) 100% 96%);color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:system-ui,Roboto,sans-serif;display:flex;justify-content:center;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{width:100%;max-width:440px;height:100%;display:flex;flex-direction:column;padding:16px;gap:16px}
+.screen{flex:1;min-height:90px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;overflow:hidden}
+#expr{font-size:22px;opacity:.6;min-height:28px;word-break:break-all;text-align:right}
+#out{font-size:56px;font-weight:300;white-space:nowrap}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+button{border:0;background:none;color:var(--text);font:inherit;font-size:28px;height:clamp(52px,11vh,78px);touch-action:manipulation;position:relative;z-index:0;--c:var(--key);outline-offset:2px}
+button .shape{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:-1;pointer-events:none;fill:var(--c);}
+button.down{z-index:2}
+.fn{--c:var(--fn)}.op{--c:var(--op)}.eq{--c:var(--eq)}
+.screen{background:#2a2439;border-radius:32px;padding:20px 22px;box-shadow:0 4px 12px #0006}
+.shape{}
+.eq{color:#2b1259}
+.eq .g{filter:none}
+.g{fill:none;stroke:currentColor;stroke-width:11;stroke-linecap:round;stroke-linejoin:round;overflow:visible;}
+button span{display:flex;justify-content:center;pointer-events:none}
+button .g{height:26px}
+#out .g,#expr .g{display:block;max-width:100%}
+#out{width:100%;display:flex;justify-content:flex-end}
+#expr{width:100%;display:flex;justify-content:flex-end;min-height:24px}
+#out .g{height:59px}#expr .g{height:21px}
+.op,.eq{color:var(--ink)}
+.op .g{filter:none}
+body{overflow:hidden}
+main{position:relative;z-index:1;gap:12px}
+.screen{position:relative;isolation:isolate;background:linear-gradient(160deg,hsl(var(--h) 45% 30%),hsl(var(--h) 30% 16%))}
+.bg{position:fixed;width:var(--s);height:var(--s);fill:var(--c);opacity:.3;animation:float var(--d) ease-in-out infinite alternate}
+@keyframes float{to{transform:translate(14px,-28px) rotate(160deg)}}
+[data-k="⌫"]{touch-action:none}
+@media (prefers-reduced-motion:reduce){.bg{animation:none}}
+.shade{fill:#000;opacity:.3;transform:translateY(5px)}
+button{contain:layout style}
+.keys button{touch-action:none;transition:translate .9s cubic-bezier(.3,1.8,.4,1)}
+.keys button .shape{transition:transform .9s cubic-bezier(.3,1.8,.4,1)}
+.keys button.drag,.keys button.drag .shape{transition:none}
+.keys button.drag{z-index:3}
+.brand{align-items:center;position:absolute;top:18px;left:22px;display:flex;gap:2px;color:var(--eq)}
+.brand .g{height:28px}
+.brand .you{color:hsl(var(--h) 90% 66%)}
+.logo{width:30px;height:30px;margin-right:8px;fill:hsl(var(--h) 90% 66%)}
+@media (orientation:landscape){
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+main{max-width:none;flex-direction:row;padding:12px}
+.screen{flex:2;min-width:0;min-height:0}
+.keys{flex:3;min-width:0;min-height:0;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(4,minmax(0,1fr));gap:8px}
+.keys button{height:auto;min-height:0}
+#out .g{height:52px}
+.bg:nth-of-type(n){top:auto;bottom:5%}
+.bg:nth-last-of-type(3){left:45%;top:5%;bottom:auto}
+.bg:nth-last-of-type(2){left:80%}
+.bg:nth-last-of-type(1){left:52%}
+.keys button:nth-child(1){order:5}
+.keys button:nth-child(2){order:10}
+.keys button:nth-child(3){order:15}
+.keys button:nth-child(4){order:4}
+.keys button:nth-child(5){order:1}
+.keys button:nth-child(6){order:2}
+.keys button:nth-child(7){order:3}
+.keys button:nth-child(8){order:9}
+.keys button:nth-child(9){order:6}
+.keys button:nth-child(10){order:7}
+.keys button:nth-child(11){order:8}
+.keys button:nth-child(12){order:14}
+.keys button:nth-child(13){order:11}
+.keys button:nth-child(14){order:12}
+.keys button:nth-child(15){order:13}
+.keys button:nth-child(16){order:19}
+.keys button:nth-child(17){order:16}
+.keys button:nth-child(18){order:17}
+.keys button:nth-child(19){order:18}
+.keys button:nth-child(20){order:20}
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="screen"><div class="brand" id="brand" role="img" aria-label="CalcYou"></div><div id="expr"></div><div id="out" aria-live="polite">0</div></div>
+  <div class="keys" id="keys">
+    <button class="fn">C</button><button class="fn" aria-label="Удалить">⌫</button><button class="fn">%</button><button class="op">÷</button>
+    <button>7</button><button>8</button><button>9</button><button class="op">×</button>
+    <button>4</button><button>5</button><button>6</button><button class="op">−</button>
+    <button>1</button><button>2</button><button>3</button><button class="op">+</button>
+    <button class="fn">±</button><button>0</button><button>,</button><button class="eq">=</button>
+  </div>
+</main>
+<script>
+// Свои знаки: [ширина, линии]. Высота 100
+const G={
+'0':[56,'M28 8C10 8 8 28 8 50S10 92 28 92S48 72 48 50S46 8 28 8Z'],
+'1':[40,'M10 24L28 8V92'],
+'2':[54,'M9 28C10 2 46 2 46 29C46 45 30 60 8 92H47'],
+'3':[54,'M10 18C20 2 46 6 45 27C45 42 34 48 22 48C36 48 48 56 47 71C46 95 16 98 8 80'],
+'4':[58,'M39 92V8L8 66H50'],
+'5':[54,'M43 8H14L11 48C22 36 47 40 47 66C47 95 16 99 8 82'],
+'6':[55,'M42 10C22 14 9 38 9 64C9 101 47 101 47 67C47 39 17 38 10 58'],
+'7':[52,'M8 8H45L20 92'],
+'8':[56,'M28 47C7 47 7 8 28 8S49 47 28 47C4 47 4 92 28 92S52 47 28 47Z'],
+'9':[55,'M14 90C34 86 47 62 47 36C47-1 9-1 9 33C9 61 39 62 46 42'],
+',':[22,'M12 88Q14 96 7 104'],'.':[22,'M11 91h.1'],
+'+':[62,'M31 30V74M9 52H53'],'−':[56,'M9 52H47'],'-':[40,'M8 54H32'],
+'×':[56,'M11 35L45 69M45 35L11 69'],
+'÷':[60,'M9 52H51M30 27h.1M30 77h.1'],
+'=':[60,'M10 40H50M10 66H50'],
+'%':[70,'M58 10L12 90M17 10a10 12 0 1 0 .1 0M53 66a10 12 0 1 0 .1 0'],
+'±':[58,'M29 14V58M9 36H49M9 82H49'],
+'C':[62,'M52 23C40 1 9 6 9 50S40 99 52 77'],
+'⌫':[46,'M32 22Q10 46 9 50Q10 54 32 78'],
+'e':[52,'M9 63H44C44 30 9 31 9 62C9 93 33 98 43 83'],
+' ':[24,''],
+'a':[52,'M12 45C24 33 43 37 43 54V92M43 63C3 58 1 92 22 92C34 92 43 84 43 73'],
+'l':[22,'M11 8V92'],
+'c':[50,'M42 46C30 32 8 40 8 65S30 99 42 84'],
+'Y':[58,'M8 8L29 49L50 8M29 49V92'],
+'o':[54,'M27 39C2 39 2 92 27 92S52 39 27 39Z'],
+'u':[52,'M9 40V72C9 99 43 97 43 72M43 40V92'],
+'О':[66,'M33 8C14 8 9 28 9 50S14 92 33 92S57 72 57 50S52 8 33 8Z'],
+'ш':[66,'M9 38V92H57V38M33 38V92'],
+'и':[54,'M9 38V92L45 38V92'],
+'б':[54,'M42 10C16 14 9 35 9 66C9 100 45 100 45 66C45 37 16 37 10 58'],
+'к':[50,'M9 38V92M41 38L10 66L43 92'],
+'а':[52,'M12 45C24 33 43 37 43 54V92M43 63C3 58 1 92 22 92C34 92 43 84 43 73']
+};
+function glyphs(text){
+  let x=0,d='';
+  for(const ch of String(text)){
+    const [w,path]=G[ch]||G[' '];
+    if(path)d+='<path transform="translate('+x+' 0) scale(1.15 1)" d="'+path+'"/>';
+    x+=w*1.15+8;
+  }
+  const W=Math.max(1,x-8);
+  return '<svg class="g" aria-hidden="true" viewBox="-5 0 '+(W+10)+' 108" preserveAspectRatio="xMaxYMid meet" style="aspect-ratio:'+(W+10)+'/108">'+d+'</svg>';
+}
+let cur='0', prev=null, op=null, fresh=false, last='';
+const out=document.getElementById('out'), expr=document.getElementById('expr');
+const f={'+':(a,b)=>a+b,'−':(a,b)=>a-b,'×':(a,b)=>a*b,'÷':(a,b)=>b===0?NaN:a/b};
+const show=s=>String(s).replace('.',',');
+const clean=n=>Number.isFinite(n)?String(parseFloat(n.toPrecision(12))):'Ошибка';
+
+function render(){
+  out.innerHTML=glyphs(show(cur));
+  expr.innerHTML=glyphs(op?show(prev)+' '+op:last);
+  out.setAttribute('aria-label',show(cur));
+}
+function press(k){
+  if(cur==='Ошибка'&&k!=='C'){cur='0';prev=op=null;}
+  if(k!=='=')last='';
+  if(/^\d$/.test(k)){
+    if(fresh||cur==='0'){cur=k;fresh=false;}
+    else if(cur==='-0')cur='-'+k;
+    else if(cur.replace(/\D/g,'').length<15)cur+=k;
+  }else if(k===','){
+    if(fresh){cur='0.';fresh=false;}
+    else if(!cur.includes('.'))cur+='.';
+  }else if(k==='C'){cur='0';prev=op=null;fresh=false;}
+  else if(k==='⌫'){
+    if(!fresh){cur=cur.slice(0,-1);if(cur===''||cur==='-')cur='0';}
+  }else if(k==='±'){
+    if(fresh&&op){cur='-0';fresh=false;}
+    else cur=cur.startsWith('-')?cur.slice(1):'-'+cur;
+  }else if(k==='%'){
+    let v=+cur/100;
+    if(op==='+'||op==='−')v*=+prev;
+    cur=clean(v);fresh=false;
+  }else if(k in f){
+    if(op&&!fresh)cur=clean(f[op](+prev,+cur));
+    if(cur==='Ошибка'){op=null;}
+    else{prev=cur;op=k;fresh=true;}
+  }else if(k==='='&&op){
+    last=show(prev)+' '+op+' '+show(cur)+' =';
+    cur=clean(f[op](+prev,+cur));
+    prev=op=null;fresh=true;
+  }
+  render();
+}
+document.getElementById('keys').addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(!b)return;
+  if(e.detail)return; // click только для клавиатуры
+  press(b.dataset.k);
+});
+const map={'/':'÷','*':'×','-':'−','.':',',Enter:'=',Backspace:'⌫',Escape:'C'};
+document.addEventListener('keydown',e=>{
+  const k=map[e.key]||e.key;
+  if(/^[\d,+=%C⌫÷×−]$/.test(k)){e.preventDefault();press(k);}
+});
+render();
+
+// Формы: радиус в N точках по кругу
+const N=72, TAU=Math.PI*2;
+function polygon(n,size,soft){
+  const raw=i=>{const a=i*TAU/N, seg=TAU/n;return Math.cos(Math.PI/n)/Math.cos(((a%seg)+seg)%seg-Math.PI/n);};
+  const w=Math.round(soft*N/TAU);
+  return Array.from({length:N},(_,i)=>{
+    let sum=0,total=0;
+    for(let j=-w;j<=w;j++){const k=w+1-Math.abs(j);sum+=raw(i+j+N)*k;total+=k;}
+    return size*sum/total;
+  });
+}
+const circle=Array(N).fill(48);
+const wavy=(n,depth,size)=>Array.from({length:N},(_,i)=>size*(1+depth*Math.cos(n*i*TAU/N)));
+const shapes=[polygon(4,58,.3),wavy(12,.07,49),polygon(5,54,.3),wavy(4,.17,48),polygon(3,72,.5),wavy(8,.13,48)];
+const offset=[-45,0,-90,45,-90,0]; // чтобы фигуры стояли ровно
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+document.querySelectorAll('button').forEach((btn,index)=>{
+  btn.dataset.k=btn.textContent;
+  if(!btn.ariaLabel)btn.setAttribute('aria-label',btn.textContent);
+  btn.innerHTML='<span>'+glyphs(btn.textContent)+'</span>';
+  const label=btn.firstChild;
+  btn.insertAdjacentHTML('afterbegin','<svg class="shape" viewBox="-50 -50 100 100" aria-hidden="true"><path class="shade"/><path/></svg>');
+  const paths=btn.querySelectorAll('.shape path');
+  let r=circle.slice(), angle=0, next=index%shapes.length, frame=0, timer=0, holding=false, since=0;
+  const draw=()=>{
+    const d='M'+r.map((v,i)=>{const a=i*TAU/N+angle*Math.PI/180;return (v*Math.cos(a)).toFixed(1)+' '+(v*Math.sin(a)).toFixed(1);}).join('L')+'Z';
+    paths[0].setAttribute('d',d);paths[1].setAttribute('d',d);
+  };
+  const morph=(target,to,ms)=>{
+    cancelAnimationFrame(frame);
+    const from=r.slice(), start=angle, t0=performance.now();
+    const step=now=>{
+      const t=still?1:Math.min(1,Math.max(0,(now-t0)/ms));
+      const e=t<1?1-Math.exp(-5*t)*Math.cos(10*t):1; // пружина
+      r=from.map((v,i)=>v+(target[i]-v)*e);
+      angle=start+(to-start)*e;
+      draw();
+      if(t<1)frame=requestAnimationFrame(step);
+    };
+    frame=requestAnimationFrame(step);
+  };
+  const play=()=>{
+    clearTimeout(timer);
+    btn.classList.add('down');
+    if(!still&&label.animate)label.animate([{transform:'none'},{transform:'rotate(22deg) scale(.8)',offset:.2},{transform:'rotate(-12deg) scale(1.28)',offset:.45},{transform:'rotate(6deg) scale(.93)',offset:.7},{transform:'none'}],{duration:1100,easing:'ease-in-out'});
+    holding=true;since=performance.now();
+    loop();
+  };
+  const loop=()=>{
+    const k=next;next=(next+1)%shapes.length;
+    morph(shapes[k].map(v=>v*1.14),angle+150,900);
+    if(!still)timer=setTimeout(loop,600);
+  };
+  const end=()=>{
+    if(!holding)return;
+    holding=false;clearTimeout(timer);
+    timer=setTimeout(()=>{btn.classList.remove('down');morph(circle,angle+90,900);},Math.max(0,500-(performance.now()-since)));
+  };
+  btn.addEventListener('pointerdown',play);
+  ['pointerup','pointercancel','lostpointercapture'].forEach(n=>btn.addEventListener(n,end));
+  window.addEventListener('blur',end);
+  btn.addEventListener('click',e=>{if(e.detail===0){play();end();}});
+  draw();
+});
+
+// Живой фон из тех же форм
+[[1,'-8%','47%',140,9],[3,'68%','63%',160,11],[5,'12%','80%',150,10]].forEach(([k,left,top,size,d],i)=>{
+  const path=shapes[k].map((v,j)=>(v*Math.cos(j*TAU/N)).toFixed(1)+' '+(v*Math.sin(j*TAU/N)).toFixed(1)).join('L');
+  document.body.insertAdjacentHTML('beforeend','<svg class="bg" viewBox="-60 -60 120 120" aria-hidden="true" style="left:'+left+';top:'+top+';--s:'+size+'px;--d:'+d+'s;--c:var(--'+(i%2?'op':'fn')+')"><path d="M'+path+'Z"/></svg>');
+});
+
+// Зажатие "<" удаляет подряд
+var held=false;
+const del=document.querySelector('[data-k="⌫"]');
+let wait=0, every=0;
+const stop=()=>{clearTimeout(wait);clearInterval(every);};
+del.addEventListener('pointerdown',()=>{
+  stop();held=false;
+  wait=setTimeout(()=>{held=true;press('⌫');every=setInterval(()=>press('⌫'),90);},400);
+});
+['pointerup','pointercancel','pointerleave'].forEach(n=>del.addEventListener(n,stop));
+window.addEventListener('blur',stop);
+del.addEventListener('contextmenu',e=>e.preventDefault());
+
+document.getElementById('brand').innerHTML='<span>'+glyphs('Calc')+'</span><span class="you">'+glyphs('You')+'</span>';
+
+// Кнопку можно тянуть как резинку
+var dragged=false;
+document.querySelectorAll('.keys button').forEach(btn=>{
+  const shape=btn.querySelector('.shape');
+  let x0=0,y0=0,id=null;
+  btn.addEventListener('pointerdown',e=>{
+    id=e.pointerId;x0=e.clientX;y0=e.clientY;dragged=false;
+    btn.setPointerCapture(id);
+  });
+  btn.addEventListener('pointermove',e=>{
+    if(e.pointerId!==id)return;
+    const dx=e.clientX-x0, dy=e.clientY-y0, len=Math.hypot(dx,dy);
+    if(!btn.classList.contains('drag')&&len<12)return;
+    if(len>45)dragged=true;btn.classList.add('drag');
+    if(btn===del&&dragged)stop();
+    const pull=55*Math.tanh(len/110), a=Math.atan2(dy,dx);
+    btn.style.translate=(Math.cos(a)*pull)+'px '+(Math.sin(a)*pull)+'px';
+    shape.style.transform='rotate('+a+'rad) scale('+(1+pull/500)+','+(1-pull/900)+') rotate('+(-a)+'rad)';
+  });
+  const release=e=>{
+    if(e.pointerId!==id)return;
+    id=null;btn.classList.remove('drag');
+    btn.style.translate='';shape.style.transform='';
+  };
+  btn.addEventListener('pointerup',e=>{
+    if(e.pointerId===id&&!dragged&&!(btn===del&&held))press(btn.dataset.k);
+  });
+  ['pointerup','pointercancel','lostpointercapture'].forEach(n=>btn.addEventListener(n,release));
+});
+
+// Значок рядом с названием постоянно меняет форму
+document.getElementById('brand').insertAdjacentHTML('afterbegin','<svg class="logo" viewBox="-50 -50 100 100" aria-hidden="true"><path/></svg>');
+const logo=document.querySelector('.logo path');
+const icons=shapes.map(r=>{const m=Math.max(...r);return r.map(v=>v*48/m);});
+function spin(now){
+  const step=still?0:now/900, k=Math.floor(step), t=step-k, e=t*t*(3-2*t);
+  const A=icons[k%icons.length], B=icons[(k+1)%icons.length], turn=still?0:now/1500;
+  logo.setAttribute('d','M'+A.map((v,i)=>{const r=v+(B[i]-v)*e, a=i*TAU/N+turn;return (r*Math.cos(a)).toFixed(1)+' '+(r*Math.sin(a)).toFixed(1);}).join('L')+'Z');
+  if(!still)requestAnimationFrame(spin);
+}
+spin(0);
+</script>
+</body>
+</html>
